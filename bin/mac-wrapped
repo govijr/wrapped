@@ -1,0 +1,11 @@
+#!/bin/sh
+# Builds the AXTUI app on first run, then starts it. AXTUI_DIR points at the AXTUI source tree.
+set -e
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/app/build/mac-wrapped-ui"
+if [ ! -x "$BIN" ] || [ -n "$MW_REBUILD" ]; then
+  echo "Building Mac Wrapped (once)…" >&2
+  cmake -S "$ROOT/app" -B "$ROOT/app/build" -DCMAKE_BUILD_TYPE=Release ${AXTUI_DIR:+-DAXTUI_DIR="$AXTUI_DIR"} >/dev/null
+  cmake --build "$ROOT/app/build" -j >/dev/null
+fi
+exec "$BIN" "$@"

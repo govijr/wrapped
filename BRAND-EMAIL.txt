@@ -1,0 +1,29 @@
+Hi Govvi, thank you for your patience! Sharing the product setup steps below. 
+
+For the outline, since someone scrolling X won’t know what Landmark is or that it’s a new launch. Please start with 5-10 seconds of context before the demo:
+Landbase just launched Landmark
+It’s a system one model for text extraction
+One line on what it does
+Then jump into the demo
+
+Example intros:
+“Check out Landbase’s launch. Landmark is a new system one model, one of the coolest launches since Jev. It turns messy text into structured data your software can use. Let’s jump into a demo.”
+“Landbase just launched Landmark, a system one extraction model. You give it a document, describe what you need, and it returns structured records with the source for every value. Here’s what I built.”
+“[Task] used to take [manual pain]. With Landbase’s new Landmark model, it’s one call. Let me show you.”
+“Landbase just launched Landmark, a system one extraction model. Here’s what I built with it.”
+Here are the steps for product set up:
+
+Set up your account and API key
+Head to the console: https://console.landbase.com, create your account and generate an API key.
+API base URL: https://api.landbase.com/inference
+
+2. Explore the documentation
+https://landmark.landbase.com/docs/
+Our documentation includes a quickstart guide, API reference and cookbooks with practical examples of how to use Landmark in different workflows.
+
+3. Check out our demo videos
+https://drive.google.com/drive/folders/10dBgJ548RmxTQbBd9fAYG9I64KoWfGrK?usp=drive_link
+We’ve recorded a few demos to give you a sense of Landmark’s capabilities and some inspiration for what you could build. We hope you explore your own use cases and get creative with it!
+
+4. Reach out with any questions
+If you run into any issues, want to brainstorm use cases, or would like a walkthrough, feel free to book some time on my calendar: https://calendly.com/tina-landbase/30min
