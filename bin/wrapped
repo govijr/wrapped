@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+if [ -x "$ROOT/lib/wrapped/wrapped-ui" ]; then
+  ROOT="$ROOT/lib/wrapped"
+  UI="$ROOT/wrapped-ui"
+else
+  UI="$ROOT/bin/mac-wrapped"
+fi
+MW_NODE="$(command -v node || true)"
+if [ -z "$MW_NODE" ] || ! "$MW_NODE" -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)'; then
+  echo "wrapped requires Node.js 18 or later." >&2
+  exit 1
+fi
+export MW_NODE MW_ENGINE="$ROOT/src/engine.js"
+exec "$UI" "$@"
