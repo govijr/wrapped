@@ -54,7 +54,7 @@ void read_docs(const J& arr, std::vector<Doc>& out);
 struct Selection {
   int year = 2026;
   bool git_on = false, agents_on = false, history_on = false, notes_on = false;
-  std::string git, agents, history, notes;
+  std::string git, agents, history, notes, authors;
   bool sample = false;
 };
 

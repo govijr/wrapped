@@ -1,6 +1,12 @@
 #!/bin/sh
 set -eu
-ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+# Follow symlinks, so a link to this script still finds the files installed next to it.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case "$link" in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+ROOT="$(CDPATH= cd -- "$(dirname "$self")/.." && pwd)"
 if [ -x "$ROOT/lib/wrapped/wrapped-ui" ]; then
   ROOT="$ROOT/lib/wrapped"
   UI="$ROOT/wrapped-ui"
@@ -9,7 +15,7 @@ else
 fi
 MW_NODE="$(command -v node || true)"
 if [ -z "$MW_NODE" ] || ! "$MW_NODE" -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)'; then
-  echo "wrapped requires Node.js 18 or later." >&2
+  echo "wrapped requires Node.js 18 or later. Get it from https://nodejs.org or run: brew install node" >&2
   exit 1
 fi
 export MW_NODE MW_ENGINE="$ROOT/src/engine.js"

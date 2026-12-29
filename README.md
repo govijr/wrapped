@@ -21,23 +21,37 @@ There are two parts:
   computes stats and calls Landmark. The app runs it as a subprocess, sending a
   JSON request on stdin and reading one JSON event per line back.
 
-## Requirements
+## Install
 
-- macOS, with Node.js 18+, `git`, CMake 3.20+ and a C++20 compiler (Xcode command line tools).
-- The AXTUI source tree. The default location is `~/Desktop/x/AXTUI`; set
-  `AXTUI_DIR` to use another one.
+With Homebrew:
+
+```sh
+brew install govijr/tap/wrapped
+```
+
+Or with curl, which installs under `~/.local` after verifying the download's checksum:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/govijr/wrapped/main/install.sh | sh
+```
+
+You need:
+
+- macOS 13 or later, on Apple silicon or Intel.
+- Node.js 18+ (Homebrew installs it for you), and `git` for repository stats.
 - A terminal with the kitty graphics protocol: Ghostty, kitty, WezTerm or Rex. You
   can also run it in its own window with AXTUI Desktop (`axtui run`).
   macOS Terminal.app can't show it.
-- SF Pro Display gives the best type, and it is already installed here. Without
-  it, the app falls back to Avenir Next and then Helvetica Neue.
+- SF Pro Display gives the best type. Without it, the app falls back to Avenir
+  Next and then Helvetica Neue.
 
-## Install wrapped
+### From source
 
-From this checkout, run `npm run install:local` to build the release binary and
-install the CLI under `~/.local`. Keep `~/.local/bin` on your PATH. The installed
-command needs Node.js 18+, Git for repository stats and a supported terminal.
-It runs independently of this checkout.
+This needs CMake 3.20+ and a C++20 compiler (Xcode command line tools). Run
+`npm run install:local` to build the app and install it under `~/.local`. The
+build downloads a pinned commit of AXTUI; set `AXTUI_DIR` to use a local tree.
+
+## First run
 
 Run `wrapped` to get started. Paste a Landmark key with **Run extractions** access
 at the hidden prompt. The CLI saves it in macOS Keychain under `wrapped.landmark`.
@@ -66,6 +80,9 @@ Answer each source prompt with `y` or `n`. Enter accepts the capitalized default
 The local scan starts after the last answer. If you decline every source,
 you can try the sample or exit without scanning. Your previous scan choices
 are remembered in `~/.mac-wrapped/ui-selection.json`.
+
+Commits made under another name or email count once you add it with
+`--author "<name or email>"` (comma-separated). It is remembered.
 
 Use `--git <paths>`, `--agents <paths>`, `--history <file>`, or `--notes <folder>`
 to override the displayed locations. Git and agent paths accept comma-separated lists.
@@ -118,8 +135,8 @@ The preview shows how many prompts were left out and why.
 ### Dates
 
 - **Git** uses the author date in local time. Only your commits count, matched by
-  the repo's `user.email` or `user.name`. If none match, all authors are counted,
-  and the app notes it. The same commit found in two clones counts once. Lines in
+  the repo's `user.email` or `user.name`. If none match, none are
+  counted and the preview says so; `--author` adds your other names. The same commit found in two clones counts once. Lines in
   lockfiles, generated files and vendored folders are not counted, and neither
   are commits that change more than 15,000 lines (imports).
 - **Shell history** without timestamps is labeled **UNDATED** and is never counted
@@ -168,7 +185,10 @@ the cases the docs mark as safe: 429, and 503 responses that did not run.
 
 ```
 bin/wrapped              CLI launcher
-scripts/install.sh       install the release binary and engine
+install.sh               installer for curl
+scripts/install.sh       install a local build
+scripts/release.sh       build, sign and package a release into dist/
+packaging/homebrew/      the Homebrew formula, filled in for each release
 app/                     AXTUI front end (C++20)
   credentials.cpp          hidden prompt and Keychain storage
   main.cpp                 flags, screens, headless --shot / --flow

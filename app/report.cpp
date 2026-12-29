@@ -187,7 +187,7 @@ void Engine::start(Ui& ui, const std::string& cmd, const std::string& request, s
 
 void save_selection(const Selection& s) {
   J o = J::object();
-  o.set("git", s.git); o.set("agents", s.agents); o.set("history", s.history); o.set("notes", s.notes);
+  o.set("git", s.git); o.set("agents", s.agents); o.set("history", s.history); o.set("notes", s.notes); o.set("authors", s.authors);
   o.set("git_on", s.git_on); o.set("agents_on", s.agents_on); o.set("history_on", s.history_on); o.set("notes_on", s.notes_on);
   std::ofstream f(state_dir() + "/ui-selection.json", std::ios::binary);
   f << wire::dump(o);
@@ -197,7 +197,7 @@ bool load_selection(Selection& s) {
   std::string text;
   J o;
   if (!read_file(state_dir() + "/ui-selection.json", text) || !wire::parse(text, o)) return false;
-  s.git = o.str("git"), s.agents = o.str("agents"), s.history = o.str("history"), s.notes = o.str("notes");
+  s.git = o.str("git"), s.agents = o.str("agents"), s.history = o.str("history"), s.notes = o.str("notes"), s.authors = o.str("authors");
   s.git_on = o.flag("git_on"), s.agents_on = o.flag("agents_on"), s.history_on = o.flag("history_on"), s.notes_on = o.flag("notes_on");
   return true;
 }

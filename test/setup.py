@@ -19,8 +19,8 @@ with tempfile.TemporaryDirectory() as tmp:
         (home / folder).mkdir(parents=True)
     (home / '.zsh_history').write_text('git status\n')
     (home / 'notes/2025-01-01.md').write_text('A test note about making an offline project.')
-    env = dict(os.environ, HOME=tmp, LANDMARK_API_KEY='offline-test', TERM='xterm-kitty')
-    args = [str(cli), '--year', '2025']
+    env = dict(os.environ, HOME=tmp, LANDMARK_API_KEY='offline-test', TERM='xterm-kitty', TERM_PROGRAM='kitty')
+    args = [str(cli), '--year', '2025', '--author', 'Old Name']
     result = subprocess.run(args, env=env, input='maybe\nn\nn\nn\nn\nn\n',
                             text=True, capture_output=True, check=True, timeout=5)
     assert 'Please type yes or no' in result.stderr
@@ -60,6 +60,7 @@ with tempfile.TemporaryDirectory() as tmp:
             selection = json.loads((state / 'ui-selection.json').read_text())
             assert selection['history_on'] and selection['notes_on']
             assert not selection['agents_on'] and not selection['git_on']
+            assert selection['authors'] == 'Old Name'
             assert selection['history'] == '~/.zsh_history'
             assert json.loads(report.read_text())['mode'] == 'local-only'
             report.unlink()

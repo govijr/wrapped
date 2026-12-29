@@ -2,3 +2,5 @@
 node_modules/
 .mac-wrapped/
 app/build/
+dist/
+.DS_Store

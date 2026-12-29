@@ -64,16 +64,17 @@ function langOf(file) {
 /**
  * Commits authored in `year` (author date, local time) on any local branch, with
  * lines added/removed per language. Only your commits (git user.email or user.name)
- * unless none match, in which case all authors are counted and a note says so.
+ * plus any extra `authors`. If none match, the repo counts as zero and a note says so.
  */
-export function readGit(paths, year, { allAuthors = false } = {}) {
+export function readGit(paths, year, { allAuthors = false, authors = [] } = {}) {
   const { repos, problems } = resolveRepos(paths);
   const commits = [];
   const perRepo = [];
+  const extra = authors.map((a) => a.trim().toLowerCase()).filter(Boolean);
   const global = new Set(); // the same commit in two clones or worktrees counts once
   for (const repo of repos) {
     const name = path.basename(repo);
-    const ids = allAuthors ? [] : identity(repo);
+    const ids = allAuthors ? [] : [...identity(repo), ...extra];
     let raw = '';
     try {
       raw = git(repo, [
@@ -109,11 +110,10 @@ export function readGit(paths, year, { allAuthors = false } = {}) {
         if (lang) cur.langs[lang] = (cur.langs[lang] || 0) + add + rem;
       }
     }
-    let mine = ids.length ? all.filter((c) => c.mine) : all;
-    let scope = ids.length ? 'you' : 'all authors';
-    if (ids.length && !mine.length && all.length) {
-      mine = all; scope = 'all authors';
-      problems.push(`${name}: no ${year} commits matched your git user.name/email, so all authors were counted`);
+    const mine = allAuthors ? all : all.filter((c) => c.mine);
+    const scope = allAuthors ? 'all authors' : 'you';
+    if (!mine.length && all.some((c) => !global.has(c.hash))) {
+      problems.push(`${name}: no ${year} commits match your git name or email, so none were counted. If they're yours, add --author "<name or email>"`);
     }
     let born = null;
     try {

@@ -3,7 +3,7 @@
 // event per line on stdout. Nothing is sent to Landmark except by `extract`, which the
 // app only runs after the user confirms the preview.
 //
-//   engine.js scan     stdin {year, git:[paths], history, notes, agents:[paths], allAuthors, excludeUndated, maxChars, sample}
+//   engine.js scan     stdin {year, git:[paths], authors:[names or emails], history, notes, agents:[paths], allAuthors, excludeUndated, maxChars, sample}
 //                      → progress events, then {"event":"scanned", stats, preview, problems}
 //   engine.js extract  stdin {scan,exclude:[document ids],key}   → {"event":"landmark",done,total} … {"event":"done",report}
 //   engine.js local    stdin {scan}                            → {"event":"done",report}   (no network)
@@ -49,7 +49,7 @@ async function scan(req) {
     src = {};
     if (req.git?.length) {
       step('git', 'Reading git history…');
-      src.git = readGit(req.git, year, { allAuthors: req.allAuthors });
+      src.git = readGit(req.git, year, { allAuthors: req.allAuthors, authors: req.authors });
       problems.push(...src.git.problems);
       step('git', `Read git history · ${src.git.repos.length} repos`, `${fmtInt(src.git.commits.length)} commits in ${year}`);
     }

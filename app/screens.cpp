@@ -191,6 +191,7 @@ Node preview_view(Ui& ui, App& app) {
   }
 
   std::vector<Node> notsent;
+  if (const J* ps = ev.get("problems")) for (const J& x : ps->items) notsent.push_back(text("! " + x.s, th.amber));
   if (const J* ns = ev.get("notSent")) for (const J& x : ns->items) notsent.push_back(text("· " + x.s, th.muted));
   if (pr) if (const J* rm = pr->get("removed"); rm && !rm->items.empty()) {
     notsent.push_back(text(fmt_int(rm->items.size()) + " lines removed: they looked like secrets", th.amber, true));
@@ -315,7 +316,7 @@ void start_scan(Ui& ui, App& app) {
   req.set("year", s.year);
   if (s.sample) req.set("sample", true);
   auto arr = [](const std::string& v) { J a = J::array(); for (auto& p : split_paths(v)) a.items.push_back(J(p)); return a; };
-  if (s.git_on && !s.git.empty()) req.set("git", arr(s.git));
+  if (s.git_on && !s.git.empty()) req.set("git", arr(s.git)), req.set("authors", arr(s.authors));
   if (s.agents_on && !s.agents.empty()) req.set("agents", arr(s.agents));
   if (s.history_on && !s.history.empty()) req.set("history", s.history);
   if (s.notes_on && !s.notes.empty()) req.set("notes", s.notes);

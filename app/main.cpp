@@ -22,6 +22,7 @@ const char* kHelp =
     "  --version                   print the installed version\n"
     "  --year <yyyy>               the year (default: this year)\n"
     "  --git <paths>               repositories or roots, comma-separated\n"
+    "  --author <names>            your other git names or emails, comma-separated ('' clears)\n"
     "  --agents <paths>            session folders or files, comma-separated\n"
     "  --history <file>            shell history file\n"
     "  --notes <folder>            notes folder\n"
@@ -50,10 +51,11 @@ int main(int argc, char** argv) {
     const std::string a = argv[i];
     const bool has = i + 1 < argc;
     if (a == "-h" || a == "--help") return std::fputs(kHelp, stdout), 0;
-    else if (a == "--version") return std::puts("wrapped 1.0.1"), 0;
+    else if (a == "--version") return std::puts("wrapped " MW_VERSION), 0;
     else if (a == "--login") login = true;
     else if (a == "--year" && has) app.sel.year = std::atoi(argv[++i]);
     else if (a == "--git" && has) app.sel.git = argv[++i];
+    else if (a == "--author" && has) app.sel.authors = argv[++i];
     else if (a == "--agents" && has) app.sel.agents = argv[++i];
     else if (a == "--history" && has) app.sel.history = argv[++i];
     else if (a == "--notes" && has) app.sel.notes = argv[++i];
@@ -66,6 +68,9 @@ int main(int argc, char** argv) {
     else if (a == "--size" && has) std::sscanf(argv[++i], "%dx%d", &cols, &rows);
     else return std::fprintf(stderr, "wrapped: don't know %s. Try --help\n", a.c_str()), 2;
   }
+  // Say so before asking for a key and sources. Other terminals are asked directly when the app starts.
+  if (const char* term = std::getenv("TERM_PROGRAM"); term && !std::strcmp(term, "Apple_Terminal") && !login && shot.empty() && flow.empty())
+    return std::fputs("wrapped: Terminal.app can't show pictures. Open it in Ghostty, kitty or WezTerm.\n", stderr), 1;
   if (login) return configure_key(app.api_key, true) ? 0 : 1;
   if (replay.empty() && !sample && flow.empty() && shot.empty() && !configure_key(app.api_key, false)) return 1;
   ::unsetenv("LANDMARK_API_KEY");
