@@ -281,8 +281,8 @@ Node analyzing_view(Ui& ui, App& app) {
   static const char* labels[] = {"Projects you named", "Things you said you built", "Goals & ideas you wrote down", "Tools you mentioned", "Preferences you stated"};
   for (int i = 0; i < 5; ++i) {
     std::string right = finished && i < static_cast<int>(app.report.fields.size()) ?
-        (app.report.fields[i].items.empty() ? "not found" : fmt_int(app.report.fields[i].items.size()) + " found") : "…";
-    fields.push_back(row({text(labels[i], th.fg).clip(), spacer(), text(right, finished && right != "not found" ? kLime : th.faint, true)}));
+        (app.report.fields[i].items.empty() ? (app.report.fields[i].status == "unclear" ? "unclear" : "not found") : fmt_int(app.report.fields[i].items.size()) + " found") : "…";
+    fields.push_back(row({text(labels[i], th.fg).clip(), spacer(), text(right, finished && !app.report.fields.empty() && right != "not found" && right != "unclear" ? kLime : th.faint, true)}));
   }
   const bool sample = app.preview.scanned.flag("sample");
   std::string status = !app.error.empty() ? app.error

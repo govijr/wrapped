@@ -58,7 +58,7 @@ std::vector<Slide> build(const Report& r) {
   if (const J* l = at(s, {"git", "langs"}); l && l->items.size() >= 2) v.push_back({Kind::Languages});
   if (num(s, {"shell", "count"}) > 0) v.push_back({Kind::Shell});
   for (size_t i = 0; i < r.fields.size(); ++i)
-    if (!r.fields[i].items.empty() || i < 2) v.push_back({Kind::Evidence, static_cast<int>(i), false});
+    if (!r.fields[i].items.empty() || r.fields[i].status == "unclear" || i < 2) v.push_back({Kind::Evidence, static_cast<int>(i), false});
   v.push_back({Kind::Outro});
   return v;
 }
@@ -412,6 +412,12 @@ std::vector<std::string> wrap_words(const std::string& s, float px, W w, float w
 
 void s_evidence(Ctx& k, const Field& f, int fi, int pick) {
   kicker(k, kFieldKicker[fi], 0.12f);
+  if (f.items.empty() && f.status == "unclear") {
+    hero(k, "Unclear", k.y(0.5f), k.H * 0.16f, k.pal.hot);
+    rise(k, "Landmark saw possible answers for \"" + f.label + "\" but couldn't settle on one.", k.cx, k.y(0.6f), k.H * 0.028f, W::Semibold, kText, 1, 0.3f);
+    rise(k, "Only clear answers with a source are shown as cards.", k.cx, k.y(0.65f), k.H * 0.022f, W::Regular, kDim, 1, 0.4f);
+    return;
+  }
   if (f.items.empty()) {
     hero(k, "Not found", k.y(0.5f), k.H * 0.16f, k.pal.hot);
     rise(k, "Landmark returned no span for \"" + f.label + "\" in the text you sent.", k.cx, k.y(0.6f), k.H * 0.028f, W::Semibold, kText, 1, 0.3f);

@@ -157,7 +157,8 @@ several requests, with at most 2 in flight. For each item, Landmark returns
 `spans` as `[start, end)` **Unicode code point** offsets into `state`. Mac Wrapped
 maps them back to the document and line, along with the session date or commit,
 and highlights that exact text. Identical values become one card with a mention
-count. An empty field shows **Not found**. Nothing is invented to fill the gap.
+count. An empty field shows **Not found**, or
+**Unclear** when Landmark marked its answer ambiguous or invalid. Nothing is invented to fill the gap.
 
 Landmark returns spans of your own text. It doesn't summarize or infer. Its
 confidence score is not a calibrated probability. An empty result means no
@@ -165,7 +166,8 @@ evidence was found, not that none exists.
 
 The adapter is `src/landmark.js`. It calls `POST /extractions` with
 `{model, state, fields}` and a Bearer key, with a 330 s timeout. It retries only
-the cases the docs mark as safe: 429, and 503 responses that did not run.
+the cases the docs mark as safe: 429, and 503 responses that did not run. Errors say when a request may have
+been charged, and include the request IDs Landbase support asks for.
 
 ## Privacy
 
@@ -178,6 +180,9 @@ the cases the docs mark as safe: 429, and 503 responses that did not run.
   read the preview.
 - These are never sent: shell history, diffs, file contents, author emails,
   assistant replies, tool output and token counts.
+- A run with local stats only never replaces a saved report that has Landmark
+  results. It goes to `report-<year>-local.json`, which you can open with
+  `wrapped --replay <file>`. A new Landmark run does replace the saved report.
 - `~/.mac-wrapped/` holds reports, which include the sent text, and the agent
   cache. Delete it to remove them.
 

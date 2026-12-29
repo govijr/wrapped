@@ -12,6 +12,7 @@ function mock(t, respond) {
   const calls = [];
   https.request = (url, options, callback) => {
     const req = new EventEmitter();
+    if (respond.fail) { req.end = () => respond.fail(req); return req; }
     req.end = data => {
       calls.push({url, options, body: JSON.parse(data)});
       const [statusCode, json, headers = {}] = respond(calls.length);
@@ -81,4 +82,53 @@ test('retry known pre-execution failure', async t => {
 test('reject incomplete success', async t => {
   mock(t, () => [200,{answers:{}}]);
   await assert.rejects(extract('test',{key:'fixture'}), /Incomplete/);
+});
+
+for (const [status, detail, hint] of [
+  [403, 'insufficient_scope', /Run extractions/], [403, 'models_billing_not_ready', /billing/], [409, 'models_billing_not_ready', /billing/],
+  [403, 'account_inactive', /account is active/], [403, 'something_new', /permissions, billing and model access/],
+  [504, 'backend_timeout', /may have been charged/], [502, 'backend_error', /may have been charged/],
+  [503, 'usage_commit_unavailable', /may have been charged/],
+]) {
+  test(`advice for ${status} ${detail}`, async t => {
+    mock(t, () => [status, { detail }]);
+    await assert.rejects(extract('test', { key: 'fixture' }), hint);
+  });
+}
+
+test('no charge warning when the model never ran', async t => {
+  mock(t, () => [502, { detail: 'models unreachable' }]);
+  await assert.rejects(extract('test', { key: 'fixture' }), e => !/charged/.test(e.message));
+});
+
+test('both request IDs are kept, for errors and successes', async t => {
+  const headers = { 'x-request-id': 'http-1', 'x-models-request-id': 'models-1' };
+  mock(t, n => n === 1 ? [504, { detail: 'backend_timeout' }, headers] : [200, response({ value: [] }), headers]);
+  await assert.rejects(extract('test', { key: 'fixture' }), e =>
+    e.requestId === 'http-1' && e.extractionId === 'models-1' && /http-1/.test(e.message) && /models-1/.test(e.message));
+  const report = await runLandmark(preparePayload([{ raw: 'A' }]), { key: 'fixture' });
+  assert.equal(report.requests[0].requestId, 'http-1');
+  assert.equal(report.requests[0].id, 'example');
+});
+
+test('a dropped connection warns about a charge only once connected', async t => {
+  const drop = connect => Object.assign(() => {}, { fail: req => {
+    const socket = new EventEmitter();
+    req.emit('socket', socket);
+    if (connect) socket.emit('secureConnect');
+    req.emit('error', Object.assign(new Error('raw'), { code: connect ? 'ECONNRESET' : 'ENOTFOUND' }));
+  } });
+  mock(t, drop(true));
+  await assert.rejects(extract('test', { key: 'fixture' }), /dropped \(ECONNRESET\).*may have been charged/);
+  mock(t, drop(false));
+  await assert.rejects(extract('test', { key: 'fixture' }), /Couldn't reach.*ENOTFOUND.*Nothing was sent/);
+});
+
+test('ambiguous and invalid answers are unclear, not missing', async t => {
+  for (const [status, want] of [['ambiguous', 'unclear'], ['invalid', 'unclear'], ['missing', 'not_found'], ['bound', 'not_found']]) {
+    mock(t, () => [200, response({ status, value: status === 'bound' ? [] : null })]);
+    const report = await runLandmark(preparePayload([{ raw: 'A' }]), { key: 'fixture' });
+    assert.equal(report.fields.projects.status, want);
+    assert.deepEqual(report.fields.projects.items, []);
+  }
 });

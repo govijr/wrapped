@@ -29,7 +29,7 @@ export async function runLandmark(payload, { key, onProgress = () => {} } = {}) 
       const { c, i } = queue.shift();
       try {
         const resp = await extract(c.state, { key });
-        requests.push({ chunk: i, id: resp.id, model: resp.model, model_release: resp.model_release, usage: resp.usage, chars: c.len });
+        requests.push({ chunk: i, id: resp.id, requestId: resp.requestId, model: resp.model, model_release: resp.model_release, usage: resp.usage, chars: c.len });
         const norm = normalize(resp);
         for (const [name, r] of Object.entries(norm)) {
           fields[name].statuses.push(r.status);
@@ -42,8 +42,8 @@ export async function runLandmark(payload, { key, onProgress = () => {} } = {}) 
           }
         }
       } catch (err) {
-        if ([401, 402, 403].includes(err.status)) queue.length = 0;
-        errors.push({ chunk: i, message: err.message, code: err.code, requestId: err.requestId });
+        if ([401, 402, 403, 409].includes(err.status)) queue.length = 0;
+        errors.push({ chunk: i, message: err.message, code: err.code, requestId: err.requestId, extractionId: err.extractionId });
       }
       done++;
       onProgress({ done, total: payload.chunks.length });
@@ -64,7 +64,8 @@ export async function runLandmark(payload, { key, onProgress = () => {} } = {}) 
       if (better) by.set(k, { ...it, mentions: prev.mentions });
     }
     f.items = [...by.values()].sort((a, b) => b.mentions - a.mentions || (b.confidence ?? 0) - (a.confidence ?? 0));
-    f.status = f.items.length ? 'found' : errors.length && errors.length === payload.chunks.length ? 'error' : 'not_found';
+    f.status = f.items.length ? 'found' : errors.length && errors.length === payload.chunks.length ? 'error'
+      : f.statuses.some((s) => s === 'ambiguous' || s === 'invalid') ? 'unclear' : 'not_found';
   }
   requests.sort((a, b) => a.chunk - b.chunk);
   return { model: MODEL, requests, errors, fields };
@@ -91,9 +92,16 @@ export function buildReport({ year, mode, selection, stats, payload, landmark, p
   };
 }
 
+function isLive(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')).mode === 'live'; } catch { return false; }
+}
+
 export function saveReport(report) {
   const dir = ensureStateDir();
-  const file = path.join(dir, `report-${report.year}${report.mode === 'sample' ? '-sample' : ''}.json`);
+  const main = path.join(dir, `report-${report.year}.json`);
+  // Landmark results cost money to get back, so a local-only run never replaces them.
+  const suffix = report.mode === 'sample' ? '-sample' : report.mode === 'local-only' && isLive(main) ? '-local' : '';
+  const file = suffix ? path.join(dir, `report-${report.year}${suffix}.json`) : main;
   fs.writeFileSync(file, JSON.stringify(report, null, 2), { mode: 0o600 });
   return file;
 }
